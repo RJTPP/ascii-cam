@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII Cam</title>
+<meta name="description" content="Turn your camera, screen, images and videos into ASCII art, live in your browser. One file, works offline.">
+<meta name="color-scheme" content="dark light">
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">▓▒░</span>ASCII Cam</div>
+    <div class="srcinfo" id="srcInfo" hidden><span class="dot" aria-hidden="true"></span><span class="srcname" id="srcName"></span></div>
+    <div class="spacer"></div>
+    <span class="stat" id="gridStat" hidden></span>
+    <span class="stat" id="fpsStat" hidden></span>
+    <button class="btn icon ghost" id="themeBtn" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stage" aria-label="Preview">
+      <div class="canvas-wrap" id="canvasWrap"><canvas id="view" hidden></canvas></div>
+
+      <div class="start" id="start">
+        <div class="start-card">
+          <pre class="start-art" aria-hidden="true">  .:-=+*#%@  ASCII  @%#*+=-:.  </pre>
+          <h1>Turn anything into ASCII art</h1>
+          <p>Pick a source to start. Everything runs in your browser; nothing is uploaded.</p>
+          <div class="start-actions">
+            <button class="big" id="startCamera" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 10.5l5-3v9l-5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <span>Camera</span>
+            </button>
+            <button class="big" id="startScreen" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 20.5h8M12 17v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span>Screen</span>
+            </button>
+            <button class="big" id="startFile" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8l4.5 4.5v14.5H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 2.5V7.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 17l2.5-3 2 2 1.5-1.5 1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              <span>Open file</span>
+            </button>
+          </div>
+          <p class="fine">You can also drop a file here or paste an image.</p>
+        </div>
+      </div>
+
+      <div class="status" id="status" hidden><span class="spinner" aria-hidden="true"></span><span id="statusText"></span></div>
+
+      <div class="transport" id="transport" hidden>
+        <button class="btn icon ghost" id="playBtn" type="button" aria-label="Pause">
+          <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3" width="3" height="10" rx="1" fill="currentColor"/><rect x="9.5" y="3" width="3" height="10" rx="1" fill="currentColor"/></svg>
+          <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>
+        </button>
+        <span class="time" id="timeOut">0:00 / 0:00</span>
+      </div>
+
+      <div class="drop" id="drop" hidden><div>Drop an image or video</div></div>
+    </section>
+
+    <aside class="panel" id="panel" aria-label="Settings">
+      <section class="sec">
+        <h2>Source</h2>
+        <div class="seg" role="group" aria-label="Source">
+          <button type="button" id="segCamera" aria-pressed="false">Camera</button>
+          <button type="button" id="segScreen" aria-pressed="false">Screen</button>
+          <button type="button" id="segFile" aria-pressed="false">File</button>
+        </div>
+        <label class="check"><input type="checkbox" id="mirror"> Mirror</label>
+      </section>
+
+      <section class="sec">
+        <h2>Size</h2>
+        <div class="field">
+          <div class="field-head"><label for="cols">Width</label><output id="colsOut" for="cols"></output></div>
+          <input type="range" id="cols" min="20" max="400" step="1">
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>Tone</h2>
+        <div class="field">
+          <div class="field-head"><label for="contrast">Contrast</label><output id="contrastOut" for="contrast"></output></div>
+          <input type="range" id="contrast" min="0.5" max="2" step="0.01">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="brightness">Brightness</label><output id="brightnessOut" for="brightness"></output></div>
+          <input type="range" id="brightness" min="-100" max="100" step="1">
+        </div>
+        <label class="check"><input type="checkbox" id="invert"> Invert</label>
+      </section>
+
+      <section class="sec">
+        <h2>Characters</h2>
+        <select class="input" id="charset" aria-label="Character set">
+          <option value="simple">Simple</option>
+          <option value="standard">Standard</option>
+          <option value="pixel">Pixel</option>
+          <option value="ternary">Ternary</option>
+          <option value="bw">Black &amp; white</option>
+          <option value="custom">Custom…</option>
+        </select>
+        <div class="field" id="customWrap" hidden>
+          <input class="input" id="custom" type="text" spellcheck="false" autocomplete="off" placeholder="@#*+=-:. " aria-label="Custom characters">
+          <p class="hint">Brightest first. The last character fills the darkest areas; end with a space for empty shadows.</p>
+        </div>
+        <div class="ramp" id="ramp" aria-label="Characters in use"></div>
+      </section>
+
+      <section class="sec">
+        <h2>Color</h2>
+        <div class="seg colors" role="group" aria-label="Color">
+          <button type="button" data-color="full" aria-pressed="false"><i class="sw full"></i>Full</button>
+          <button type="button" data-color="white" aria-pressed="false"><i class="sw white"></i>White</button>
+          <button type="button" data-color="green" aria-pressed="false"><i class="sw green"></i>Green</button>
+          <button type="button" data-color="amber" aria-pressed="false"><i class="sw amber"></i>Amber</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>Save</h2>
+        <div class="field-row">
+          <label for="outSize">Image &amp; video size</label>
+          <select class="input" id="outSize">
+            <option value="art">Art size</option>
+            <option value="1080p">1080p frame</option>
+          </select>
+        </div>
+        <div class="btns">
+          <button class="btn" id="savePng" type="button">Save PNG</button>
+          <button class="btn" id="copyText" type="button">Copy text</button>
+          <button class="btn" id="saveTxt" type="button">Save .txt</button>
+        </div>
+        <div class="btns">
+          <button class="btn rec" id="recBtn" type="button"><i class="recdot" aria-hidden="true"></i><span id="recLabel">Record</span></button>
+          <button class="btn" id="exportBtn" type="button" hidden>Export whole video</button>
+        </div>
+        <div class="export" id="exportBox" hidden>
+          <div class="bar"><div id="exportBar"></div></div>
+          <div class="export-meta"><span id="exportPct">0%</span><span class="hint">Keep this tab visible until it finishes.</span></div>
+        </div>
+      </section>
+
+      <section class="sec foot">
+        <button class="btn ghost small" id="resetBtn" type="button">Reset settings</button>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="media" id="media" aria-hidden="true"></div>
+<input type="file" id="fileInput" accept="image/*,video/*" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+{{code}}
+})();
+</script>
+</body>
+</html>
