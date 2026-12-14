@@ -103,6 +103,10 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 .field-head { display: flex; align-items: baseline; justify-content: space-between; }
 .field-head label { color: var(--muted); }
 .field-head output { font: 12px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+.num { width: 62px; height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.num:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field-head { align-items: center; }
 .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field-row label { color: var(--muted); white-space: nowrap; }
 .field-row .input { width: auto; flex: 0 1 140px; }

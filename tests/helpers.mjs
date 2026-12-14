@@ -4,6 +4,7 @@ const EXPORTS = [
   'CHAR_SETS', 'parseCustomChars', 'charsFor',
   'luma', 'charLookup', 'asciiIndexes', 'asciiLines', 'asciiText',
   'MIN_COLS', 'MAX_COLS', 'MAX_ROWS', 'gridSize', 'fitFont', 'naturalSize', 'outputSize',
+  'IMAGE_MAX_SIDE', 'VIDEO_MAX_SIDE', 'FPS_CHOICES', 'frameInterval', 'recordFps', 'paceFrame',
   'pickRecordType', 'mediaKind', 'formatTime', 'baseName', 'outputName'
 ];
 

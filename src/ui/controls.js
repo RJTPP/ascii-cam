@@ -6,7 +6,8 @@ function fmtBrightness(v) { return v > 0 ? `+${v}` : String(v); }
 /** Puts the settings into the controls. */
 function syncControls() {
   $('cols').value = S.cols;
-  $('colsOut').textContent = S.cols;
+  $('colsNum').value = S.cols;
+  $('fps').value = S.fps;
   $('contrast').value = S.contrast;
   $('contrastOut').textContent = fmtContrast(S.contrast);
   $('brightness').value = S.brightness;
@@ -41,7 +42,26 @@ function bindControls() {
       if (remap) refreshMapping(); else markDirty();
     });
   };
-  range('cols', 'cols', (v) => parseInt(v, 10), 'colsOut', String, false);
+  $('cols').addEventListener('input', (e) => {
+    S.cols = parseInt(e.target.value, 10);
+    $('colsNum').value = S.cols;
+    markDirty();
+  });
+  /* The number box applies valid widths as you type, and snaps anything else into range when you leave it. */
+  const colsNum = $('colsNum');
+  const applyCols = (commit) => {
+    const v = parseInt(colsNum.value, 10);
+    if (!Number.isFinite(v)) { if (commit) colsNum.value = S.cols; return; }
+    if (!commit && (v < MIN_COLS || v > MAX_COLS)) return;
+    S.cols = clamp(v, MIN_COLS, MAX_COLS);
+    if (commit) colsNum.value = S.cols;
+    $('cols').value = S.cols;
+    markDirty();
+  };
+  colsNum.addEventListener('input', () => applyCols(false));
+  colsNum.addEventListener('change', () => applyCols(true));
+  colsNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { applyCols(true); colsNum.blur(); } });
+  $('fps').addEventListener('change', (e) => { S.fps = e.target.value; lastDraw = -1e9; markDirty(); });
   range('contrast', 'contrast', parseFloat, 'contrastOut', fmtContrast, true);
   range('brightness', 'brightness', (v) => parseInt(v, 10), 'brightnessOut', fmtBrightness, true);
 
@@ -129,4 +149,6 @@ function updateUI() {
   $('exportBtn').textContent = exporting ? 'Cancel export' : 'Export whole video';
   $('exportBox').hidden = !exporting;
   $('outSize').disabled = rec.active;
+  $('fps').disabled = rec.active;
+  $('fps').title = rec.active ? 'Stop recording to change the frame rate.' : '';
 }

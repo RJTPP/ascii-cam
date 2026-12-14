@@ -15,7 +15,7 @@ function paintToSize(cv, ctx, size) {
 
 function savePng() {
   if (!art) return;
-  paintToSize(outCv, octx, outputSize(S.outSize, art.cols, art.rows, ADV));
+  paintToSize(outCv, octx, outputSize(S.outSize, art.cols, art.rows, ADV, IMAGE_MAX_SIDE));
   const name = outputName(src.name, 'png', new Date());
   outCv.toBlob((blob) => {
     if (!blob) { toast('Couldn\'t create the image.', 'error'); return; }

@@ -77,8 +77,19 @@
       <section class="sec">
         <h2>Size</h2>
         <div class="field">
-          <div class="field-head"><label for="cols">Width</label><output id="colsOut" for="cols"></output></div>
-          <input type="range" id="cols" min="20" max="400" step="1">
+          <div class="field-head"><label for="cols">Width</label><input class="num" type="number" id="colsNum" min="20" max="800" step="1" inputmode="numeric" aria-label="Width in characters"></div>
+          <input type="range" id="cols" min="20" max="800" step="1">
+        </div>
+        <div class="field-row">
+          <label for="fps">Frame rate</label>
+          <select class="input" id="fps">
+            <option value="auto">Auto</option>
+            <option value="60">60 fps</option>
+            <option value="30">30 fps</option>
+            <option value="24">24 fps</option>
+            <option value="15">15 fps</option>
+            <option value="10">10 fps</option>
+          </select>
         </div>
       </section>
 

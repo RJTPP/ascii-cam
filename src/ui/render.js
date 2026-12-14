@@ -10,6 +10,7 @@ const view = $('view');
 const vctx = view.getContext('2d');
 
 let dirty = true;
+let lastDraw = -1e9;  // time of the last drawn frame, for the frame rate cap
 let lastVideoTime = -1;
 let viewKey = '';
 let viewL = null;
@@ -115,10 +116,18 @@ function step() {
       if (v.currentTime !== lastVideoTime) { lastVideoTime = v.currentTime; dirty = true; }
     }
   }
-  if (dirty) {
-    dirty = false;
-    if (!renderFrame()) dirty = true;
+  if (!dirty) return;
+  /* Moving sources are held to the frame rate cap. A still image, or a paused
+     video after a setting changes, is drawn straight away. */
+  const moving = src.kind !== 'image' && !src.el.paused;
+  if (moving) {
+    const now = performance.now();
+    const next = paceFrame(lastDraw, now, frameInterval(S.fps));
+    if (next < 0) return;
+    lastDraw = next;
   }
+  dirty = false;
+  if (!renderFrame()) dirty = true;
 }
 
 function loop() {

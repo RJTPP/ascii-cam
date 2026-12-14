@@ -4,6 +4,7 @@
  * once from the start and stops at its end.
  * While recording, a timer also drives the loop, because animation frames
  * stop when the tab is in the background (e.g. while sharing another window).
+ * The video's frame rate follows the frame rate setting (30 for Auto).
  */
 const rec = {
   active: false, mode: null, recorder: null, session: null,
@@ -37,7 +38,7 @@ function startRecording(mode) {
 
   let recorder;
   try {
-    const stream = rec.cv.captureStream(30);
+    const stream = rec.cv.captureStream(recordFps(S.fps));
     recorder = new MediaRecorder(stream, type ? { mimeType: type.mime, videoBitsPerSecond: 8000000 } : undefined);
   } catch (err) {
     toast(`Recording couldn't start: ${err.message || err}`, 'error');
@@ -63,7 +64,7 @@ function startRecording(mode) {
 
   Object.assign(rec, { active: true, mode, recorder, session, started: performance.now() });
   recorder.start(1000);
-  rec.timer = setInterval(() => { step(); updateRecLabel(); }, 1000 / 30);
+  rec.timer = setInterval(() => { step(); updateRecLabel(); }, frameInterval(S.fps));
   updateUI();
   return true;
 }

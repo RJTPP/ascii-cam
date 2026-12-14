@@ -113,6 +113,10 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 .field-head { display: flex; align-items: baseline; justify-content: space-between; }
 .field-head label { color: var(--muted); }
 .field-head output { font: 12px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+.num { width: 62px; height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.num:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field-head { align-items: center; }
 .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field-row label { color: var(--muted); white-space: nowrap; }
 .field-row .input { width: auto; flex: 0 1 140px; }
@@ -244,8 +248,19 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
       <section class="sec">
         <h2>Size</h2>
         <div class="field">
-          <div class="field-head"><label for="cols">Width</label><output id="colsOut" for="cols"></output></div>
-          <input type="range" id="cols" min="20" max="400" step="1">
+          <div class="field-head"><label for="cols">Width</label><input class="num" type="number" id="colsNum" min="20" max="800" step="1" inputmode="numeric" aria-label="Width in characters"></div>
+          <input type="range" id="cols" min="20" max="800" step="1">
+        </div>
+        <div class="field-row">
+          <label for="fps">Frame rate</label>
+          <select class="input" id="fps">
+            <option value="auto">Auto</option>
+            <option value="60">60 fps</option>
+            <option value="30">30 fps</option>
+            <option value="24">24 fps</option>
+            <option value="15">15 fps</option>
+            <option value="10">10 fps</option>
+          </select>
         </div>
       </section>
 
@@ -412,7 +427,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
    * monospace font at start-up and is about 0.6.
    */
   const MIN_COLS = 20;
-  const MAX_COLS = 400;
+  const MAX_COLS = 800;
   const MAX_ROWS = 1000;
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -433,17 +448,57 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 
   /**
    * The art at its own size: 16 px characters, scaled down if a side would pass
-   * `maxSide`. Width and height are even, which video encoders need.
+   * `maxSide` or the area would pass `maxArea` (Safari refuses larger canvases).
+   * Width and height are even, which video encoders need.
    */
-  function naturalSize(cols, rows, adv, fontSize, maxSide) {
-    const fs = Math.min(fontSize || 16, (maxSide || 4096) / (cols * adv), (maxSide || 4096) / rows);
-    return { width: even(Math.ceil(cols * adv * fs)), height: even(Math.ceil(rows * fs)) };
+  function naturalSize(cols, rows, adv, maxSide, maxArea) {
+    const side = maxSide || 4096, area = maxArea || 16777216;
+    let fs = Math.min(16, side / (cols * adv), side / rows, Math.sqrt(area / (cols * adv * rows)));
+    /* Rounding up to whole, even pixels can push the area just over the limit. */
+    for (;;) {
+      const width = even(Math.ceil(cols * adv * fs)), height = even(Math.ceil(rows * fs));
+      if (width * height <= area || fs < 1) return { width, height };
+      fs *= 0.998;
+    }
   }
 
-  /** Pixel size of a saved image or video: 'art' (own size) or '1080p' (1920 × 1080, art centred). */
-  function outputSize(mode, cols, rows, adv) {
+  /** Longest side of saved images and of recorded video (encoders often refuse more). */
+  const IMAGE_MAX_SIDE = 8192;
+  const VIDEO_MAX_SIDE = 4096;
+
+  /**
+   * Pixel size of a saved image or video: 'art' (own size) or '1080p'
+   * (1920 × 1080, art centred). `maxSide` defaults to the video limit.
+   */
+  function outputSize(mode, cols, rows, adv, maxSide) {
     if (mode === '1080p') return { width: 1920, height: 1080 };
-    return naturalSize(cols, rows, adv);
+    return naturalSize(cols, rows, adv, maxSide || VIDEO_MAX_SIDE);
+  }
+
+  /* ---- Frame rate --------------------------------------------------------- */
+  const FPS_CHOICES = ['auto', '60', '30', '24', '15', '10'];
+
+  /** Shortest time between drawn frames, in ms. Auto follows the source, capped at 60. */
+  function frameInterval(setting) {
+    const n = parseInt(setting, 10);
+    return 1000 / (n > 0 ? n : 60);
+  }
+
+  /** Frame rate of recorded video: the chosen cap, or 30 for Auto. */
+  function recordFps(setting) {
+    const n = parseInt(setting, 10);
+    return n > 0 ? n : 30;
+  }
+
+  /**
+   * Frame pacing. Returns the new "last drawn" time when a frame may be drawn
+   * at `now`, or -1 to skip it. The schedule advances by whole intervals, so a
+   * 24 fps cap averages 24 fps on a 60 Hz display rather than rounding down to
+   * 20. A 2 ms slack absorbs timer jitter; after a long gap it restarts at `now`.
+   */
+  function paceFrame(last, now, interval) {
+    if (now - last < interval - 2) return -1;
+    return now - last > interval * 2 ? now : last + interval;
   }
   /* ---- Files, names and formats ------------------------------------------ */
 
@@ -540,6 +595,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
     charset: 'simple',
     custom: '',
     color: 'white',     // 'full', 'white', 'green' or 'amber'
+    fps: 'auto',        // frame rate cap: 'auto' or one of FPS_CHOICES
     outSize: 'art'      // 'art' or '1080p'
   });
 
@@ -664,6 +720,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
   const vctx = view.getContext('2d');
 
   let dirty = true;
+  let lastDraw = -1e9;  // time of the last drawn frame, for the frame rate cap
   let lastVideoTime = -1;
   let viewKey = '';
   let viewL = null;
@@ -769,10 +826,18 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
         if (v.currentTime !== lastVideoTime) { lastVideoTime = v.currentTime; dirty = true; }
       }
     }
-    if (dirty) {
-      dirty = false;
-      if (!renderFrame()) dirty = true;
+    if (!dirty) return;
+    /* Moving sources are held to the frame rate cap. A still image, or a paused
+       video after a setting changes, is drawn straight away. */
+    const moving = src.kind !== 'image' && !src.el.paused;
+    if (moving) {
+      const now = performance.now();
+      const next = paceFrame(lastDraw, now, frameInterval(S.fps));
+      if (next < 0) return;
+      lastDraw = next;
     }
+    dirty = false;
+    if (!renderFrame()) dirty = true;
   }
 
   function loop() {
@@ -1028,7 +1093,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 
   function savePng() {
     if (!art) return;
-    paintToSize(outCv, octx, outputSize(S.outSize, art.cols, art.rows, ADV));
+    paintToSize(outCv, octx, outputSize(S.outSize, art.cols, art.rows, ADV, IMAGE_MAX_SIDE));
     const name = outputName(src.name, 'png', new Date());
     outCv.toBlob((blob) => {
       if (!blob) { toast('Couldn\'t create the image.', 'error'); return; }
@@ -1074,6 +1139,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
    * once from the start and stops at its end.
    * While recording, a timer also drives the loop, because animation frames
    * stop when the tab is in the background (e.g. while sharing another window).
+   * The video's frame rate follows the frame rate setting (30 for Auto).
    */
   const rec = {
     active: false, mode: null, recorder: null, session: null,
@@ -1107,7 +1173,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 
     let recorder;
     try {
-      const stream = rec.cv.captureStream(30);
+      const stream = rec.cv.captureStream(recordFps(S.fps));
       recorder = new MediaRecorder(stream, type ? { mimeType: type.mime, videoBitsPerSecond: 8000000 } : undefined);
     } catch (err) {
       toast(`Recording couldn't start: ${err.message || err}`, 'error');
@@ -1133,7 +1199,7 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
 
     Object.assign(rec, { active: true, mode, recorder, session, started: performance.now() });
     recorder.start(1000);
-    rec.timer = setInterval(() => { step(); updateRecLabel(); }, 1000 / 30);
+    rec.timer = setInterval(() => { step(); updateRecLabel(); }, frameInterval(S.fps));
     updateUI();
     return true;
   }
@@ -1219,7 +1285,8 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
   /** Puts the settings into the controls. */
   function syncControls() {
     $('cols').value = S.cols;
-    $('colsOut').textContent = S.cols;
+    $('colsNum').value = S.cols;
+    $('fps').value = S.fps;
     $('contrast').value = S.contrast;
     $('contrastOut').textContent = fmtContrast(S.contrast);
     $('brightness').value = S.brightness;
@@ -1254,7 +1321,26 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
         if (remap) refreshMapping(); else markDirty();
       });
     };
-    range('cols', 'cols', (v) => parseInt(v, 10), 'colsOut', String, false);
+    $('cols').addEventListener('input', (e) => {
+      S.cols = parseInt(e.target.value, 10);
+      $('colsNum').value = S.cols;
+      markDirty();
+    });
+    /* The number box applies valid widths as you type, and snaps anything else into range when you leave it. */
+    const colsNum = $('colsNum');
+    const applyCols = (commit) => {
+      const v = parseInt(colsNum.value, 10);
+      if (!Number.isFinite(v)) { if (commit) colsNum.value = S.cols; return; }
+      if (!commit && (v < MIN_COLS || v > MAX_COLS)) return;
+      S.cols = clamp(v, MIN_COLS, MAX_COLS);
+      if (commit) colsNum.value = S.cols;
+      $('cols').value = S.cols;
+      markDirty();
+    };
+    colsNum.addEventListener('input', () => applyCols(false));
+    colsNum.addEventListener('change', () => applyCols(true));
+    colsNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { applyCols(true); colsNum.blur(); } });
+    $('fps').addEventListener('change', (e) => { S.fps = e.target.value; lastDraw = -1e9; markDirty(); });
     range('contrast', 'contrast', parseFloat, 'contrastOut', fmtContrast, true);
     range('brightness', 'brightness', (v) => parseInt(v, 10), 'brightnessOut', fmtBrightness, true);
 
@@ -1342,6 +1428,8 @@ input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var
     $('exportBtn').textContent = exporting ? 'Cancel export' : 'Export whole video';
     $('exportBox').hidden = !exporting;
     $('outSize').disabled = rec.active;
+    $('fps').disabled = rec.active;
+    $('fps').title = rec.active ? 'Stop recording to change the frame rate.' : '';
   }
   /* ---- Start-up ------------------------------------------------------------------ */
   ADV = measureAdvance();

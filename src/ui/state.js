@@ -7,6 +7,7 @@ const DEFAULTS = Object.freeze({
   charset: 'simple',
   custom: '',
   color: 'white',     // 'full', 'white', 'green' or 'amber'
+  fps: 'auto',        // frame rate cap: 'auto' or one of FPS_CHOICES
   outSize: 'art'      // 'art' or '1080p'
 });
 

@@ -13,17 +13,18 @@ It's a single HTML file with no dependencies. It works offline and nothing is up
   - Screen: share a screen, window or tab.
   - Image or video files: open, drag and drop onto the page, or paste an image. Videos loop, with play/pause.
 - **Controls**
-  - Width: 20 to 400 characters.
+  - Width: 20 to 800 characters. Drag the slider or type a number.
+  - Frame rate: Auto follows the source (up to 60 fps), or cap it at 60, 30, 24, 15 or 10 fps to save power or for a choppier look.
   - Contrast and brightness.
   - Invert and mirror.
 - **Characters.** Simple, Standard, Pixel (`█▓▒░`), Ternary and Black & white, or type your own set.
 - **Color.** Full color from the source, or single-color white, green or amber.
 - **Save**
-  - PNG at the art's own size, or centred in a 1920 × 1080 frame.
+  - PNG at the art's own size (up to 8192 px on a side and about 16.7 million pixels, the most Safari allows), or centred in a 1920 × 1080 frame.
   - The art as text: copy it, or save it as `.txt`.
-  - Record any moving source to video (MP4 where the browser supports it, otherwise WebM).
+  - Record any moving source to video (MP4 where the browser supports it, otherwise WebM). Videos use the frame rate setting, or 30 fps for Auto, and are at most 4096 px on a side.
   - Export a whole video file. It plays once from the start, with a progress bar.
-- **Fast.** The art is drawn on a canvas rather than as page text. In testing, 400 × 135 characters in full color ran at the video's full 30 fps.
+- **Fast.** The art is drawn on a canvas rather than as page text. In testing on a Mac, 800 × 271 characters in full color kept up with a 60 fps source. Very wide art costs more on slower devices: doubling the width roughly quadruples the work, and the FPS counter in the top bar shows the result.
 - **Light and dark mode.** Dark by default, with a switch. On narrow screens the settings move below the preview.
 
 ## Usage
