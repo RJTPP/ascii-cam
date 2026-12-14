@@ -1,61 +1,80 @@
-# Live ASCII Webcam
+# 🎥 ASCII Cam
 
-🎥 [▶ Try the Live Demo](https://rjtpp.github.io/ascii-cam/)
+[▶ Live Demo](https://rjtpp.github.io/ascii-cam/)
 
-A self-contained HTML application that captures your webcam, converts each frame into real-time ASCII art (monochrome or color), and displays it in the browser. You can adjust width and contrast, toggle color and invert modes, save snapshots, choose from multiple ASCII character sets (or define your own), and record sessions as 1080p MP4/WebM videos — all entirely in the browser.
+Turn your **camera**, **screen**, **images** and **videos** into ASCII art, live in your browser.
+It's a single HTML file with no dependencies. It works offline and nothing is uploaded.
 
 ## Features
 
-- **Real-time ASCII rendering**: Webcam or screen frames rendered in a `<pre>` as ASCII art.
-- **Monochrome & Color modes**: Toggle between grayscale or colorized ASCII.
-- **Invert mode**: Flip the light–dark mapping of the character scale.
-- **Character set selection**: Choose between multiple character ranges (Simple, Standard, Pixel, etc.) or define a **Custom** set.
-- **Adjustable Width**: Dynamically change horizontal resolution.
-- **Contrast control**: Brightness scaling centered around mid-gray.
-- **Live Preview Toggle**: Hide/show the preview area for performance.
-- **Camera/Screen switch**: Select webcam input or screen capture.
-- **Snapshot**: Save the current ASCII frame as a PNG image.
-- **Recording**: Export ASCII rendering at 1080p as MP4/WebM.
-- **Responsive Controls**: Reset all settings or dynamically switch modes mid-session.
+- **One HTML file.** No build step, no libraries, no network calls. Save `index.html` and open it.
+- **Sources**
+  - Camera, mirrored by default.
+  - Screen: share a screen, window or tab.
+  - Image or video files: open, drag and drop onto the page, or paste an image. Videos loop, with play/pause.
+- **Controls**
+  - Width: 20 to 800 characters. Drag the slider or type a number.
+  - Frame rate: Auto follows the source (up to 60 fps), or cap it at 60, 30, 24, 15 or 10 fps to save power or for a choppier look.
+  - Contrast and brightness.
+  - Invert and mirror.
+- **Characters.** Simple, Standard, Pixel (`█▓▒░`), Ternary and Black & white, or type your own set.
+- **Color.** Full color from the source, or single-color white, green or amber.
+- **Save**
+  - PNG at the art's own size (up to 8192 px on a side and about 16.7 million pixels, the most Safari allows), or centred in a 1920 × 1080 frame.
+  - The art as text: copy it, or save it as `.txt`.
+  - Record any moving source to video (MP4 where the browser supports it, otherwise WebM). Videos use the frame rate setting, or 30 fps for Auto, and are at most 4096 px on a side.
+  - Export a whole video file. It plays once from the start, with a progress bar.
+- **Fast.** The art is drawn on a canvas rather than as page text. In testing on a Mac, 800 × 271 characters in full color kept up with a 60 fps source. Very wide art costs more on slower devices: doubling the width roughly quadruples the work, and the FPS counter in the top bar shows the result.
+- **Light and dark mode.** Dark by default, with a switch. On narrow screens the settings move below the preview.
 
-## Getting Started
+## Usage
 
-1. **Download** `index.html` (this file contains all code).
-2. **Open** it in a modern browser (Chrome, Firefox, Edge, Safari).
-3. **Allow** camera/screen access when prompted.
-4. The ASCII art will start rendering automatically.
+1. Open `index.html` in a modern browser (Chrome, Edge, Firefox or Safari), or use the [live demo](https://rjtpp.github.io/ascii-cam/).
+2. Pick **Camera**, **Screen** or **Open file**, or drop or paste a file.
+3. Adjust the settings on the right, then save or record with the buttons under **Save**.
 
-No installation or server is required — everything runs locally in-browser.
+Press `Space` to play or pause a video file.
 
-## Controls
+## Notes
 
-| Control                  | Description                                                                 |
-| ------------------------ | --------------------------------------------------------------------------- |
-| **Width** slider         | Number of ASCII columns in the output.                                      |
-| **Contrast** slider      | Adjusts brightness scaling (0.5× to 2.0×).                                   |
-| **Color** toggle         | Renders using grayscale or per-character RGB color.                         |
-| **Invert** toggle        | Reverses the brightness → ASCII mapping.                                    |
-| **Chars** dropdown       | Choose character set (Simple, Standard, Pixel, etc.)                        |
-| **Custom Chars** input   | Type your own characters if “Custom” is selected.                           |
-| **Source** selector      | Choose between **Camera** or **Screen** as video input.                     |
-| **Save PNG**             | Exports current frame as a PNG file.                                        |
-| **Start/Stop Recording** | Captures 1080p ASCII video; saved as `ascii-<timestamp>.mp4` or `.webm`.   |
-| **Reset Config**         | Restores Width = 150, Contrast = 1.0, Color = off.                          |
-| **Hide/Show Preview**    | Temporarily disables preview pane (helpful on low-end devices).             |
-| **FPS Indicator**        | Displays current rendering framerate.                                       |
+- Everything runs in your browser. Nothing is uploaded. Only your theme choice is saved, in `localStorage`.
+- The camera and screen sharing need a secure page, such as the live demo (https) or `localhost`. Browsers differ on whether they allow them for `index.html` opened straight from your computer. Your browser asks for permission the first time.
+- Screen sharing isn't available in most mobile browsers.
+- Recording and video export run in real time. Keep the tab visible while exporting, because browsers slow down background tabs.
+- Color emoji in a custom character set keep their own colors in the single-color modes. In full color they take the source's color.
 
-## Tips & Troubleshooting
+## 🛠️ Development
 
-- **Recording Compatibility**: Most browsers support MP4 or WebM recording. Safari prefers MP4.
-- **Performance**: Lower width and disabling color improves speed on slower machines.
-- **Permissions**: Check your browser permissions if webcam/screen capture fails to start.
+The `index.html` you download is generated. The source lives in `src/` and is split into small files. A build script with no dependencies joins them back into the one self-contained file. You need Node.js 20 or newer. There is nothing to install.
 
-## Related Projects
+```
+src/
+  index.html      page markup, with {{css}} and {{code}} placeholders
+  styles.css
+  core/           pure functions, tested in Node: character sets, pixel-to-character mapping, sizes, file names
+  ui/             page code: drawing, render loop, sources, saving, recording, settings
+tests/            node:test tests for the core and the built file
+build.mjs         joins src/ into index.html
+```
 
-If you’re looking for ASCII image converters, feel free to check out the companion project: [RJTPP/ascii-pic](https://github.com/rjtpp/ascii-pic)
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Build `index.html` from `src/` |
+| `npm run watch` | Rebuild whenever a file in `src/` changes |
+| `npm test` | Run the tests, including a check that `index.html` matches `src/` |
+| `npm run check` | Only check that `index.html` is up to date |
 
-## License
+How the build works:
+
+- **Shared scope.** The files in `src/core/` and then `src/ui/` are joined in order inside one function, so they share variables and functions without `import`/`export`. `src/core/` must not touch the page, so the tests can run it in Node.
+- **Adding a file.** List it in `CORE_FILES` or `UI_FILES` in `build.mjs`.
+- **Safety checks.** The build stops with an error on a syntax error, or if a source file contains `</script`, which would break the page.
+- **Commit the build.** After changing `src/`, run `npm run build` and commit the rebuilt `index.html` as well. The live demo and the download link use that file.
+
+## Related
+
+This project replaces [ascii-pic](https://github.com/RJTPP/ascii-pic), whose image and video conversion is now built in.
+
+## 📄 License
 
 This project is released under the [MIT License](LICENSE).
-
-You are free to use, modify, and distribute this software under the terms of the MIT License. See the LICENSE file for detailed terms and conditions.
